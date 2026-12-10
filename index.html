@@ -8,12 +8,12 @@
       name="claude:search"
       content="Echo Moth is an original arcade stealth game in a pitch-dark cave. You guide a glowing moth, sending out echo pulses to reveal thorny rocks and sleeping bats, but every pulse makes noise that wakes the bats and draws them to where you were. Drop chime seeds as decoys, sip glowing nectar to keep your light alive, and dive deeper. Plays with mouse, keyboard, touch joystick or gamepad."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;800&family=Nunito:wght@400;700&display=swap"
-      rel="stylesheet"
-    />
     <style>
+      /* VOICE: hushed, playful, a little spooky — a bedtime story set in a cave.
+   IDEA: an old cave-explorer's lantern box; the game is the glass you peer through.
+   PICTURE: the dark cave canvas itself, lit only by the moth and its echoes.
+   COLOUR and TYPE: deep cave teal-black, moonlit moth cream, coral nectar, echo mint. Grandstander + Nunito.
+   LAYOUT: modest title, big stage with in-game controls, tips that match the device. */
       :root {
         color-scheme: dark;
         --bg: #071113;
@@ -83,7 +83,6 @@
         box-shadow:
           0 0 0 6px #0a1a1c,
           0 24px 60px rgba(0, 0, 0, 0.55);
-        touch-action: none;
         user-select: none;
         -webkit-user-select: none;
         -webkit-touch-callout: none;
@@ -192,6 +191,24 @@
         background: rgba(3, 8, 9, 0.74);
         padding: 20px;
         z-index: 2;
+        overflow-y: auto; /* short phone screens: scroll instead of cutting off the button */
+        touch-action: manipulation;
+      }
+      .err {
+        color: var(--nectar);
+        font-size: 14px;
+      }
+      @media (max-height: 560px) {
+        .card p.how {
+          display: none;
+        }
+        .card h2 {
+          font-size: 26px;
+        }
+        .card p {
+          font-size: 14px;
+          margin-bottom: 10px;
+        }
       }
       .panel[hidden] {
         display: none;
@@ -309,6 +326,20 @@
       body.touch .t-desk {
         display: none;
       }
+      /* Phones and tablets: the game area fills the screen height */
+      @media (pointer: coarse) {
+        .stage {
+          height: calc(100vh - 20px);
+          height: calc(100dvh - 20px);
+          min-height: 260px;
+        }
+      }
+      /* Phones held sideways: hide the page header so the whole game fits */
+      @media (max-height: 500px) {
+        header {
+          display: none;
+        }
+      }
       @media (max-width: 600px) {
         .hud {
           font-size: 13px;
@@ -326,16 +357,36 @@
           transition: none;
         }
       }
+    
+      /* ---- CrazyGames build: the game fills the whole frame, no outside fonts ---- */
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #040a0b;
+      }
+      .wrap {
+        max-width: none;
+        height: 100%;
+        padding: 0;
+      }
+      .stage,
+      .stage.max {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        border-radius: 0;
+        border: 0;
+        box-shadow: none;
+      }
+      #bFull {
+        display: none; /* CrazyGames has its own full-screen button */
+      }
     </style>
   </head>
   <body>
     <div class="wrap">
-      <header>
-        <h1>Echo Moth</h1>
-        <p>
-          To see the cave, you must sing into it — and every song tells the bats where you were.
-        </p>
-      </header>
 
       <div class="stage" id="stage">
         <canvas id="cv"></canvas>
@@ -370,6 +421,7 @@
               you — then they fly to the sound, not to you. Sip nectar before your glow fades.
             </p>
             <p class="score" id="pScore" hidden></p>
+            <p class="err" id="pErr" hidden></p>
             <div class="row">
               <button id="pBtn">Start flying</button>
               <button class="ghost" id="pQuit" hidden>Restart</button>
@@ -388,50 +440,6 @@
               </span>
             </p>
           </div>
-        </div>
-      </div>
-
-      <div class="tips">
-        <div class="tip">
-          <b>Pulse to see</b>
-          <span>
-            <span class="t-desk">
-              Click,
-              <kbd>Space</kbd>
-              or gamepad
-              <kbd>A</kbd>
-              .
-            </span>
-            <span class="t-touch">Tap the big mint button.</span>
-            The echo ring lights up rocks and bats for a moment, and it wakes every bat that hears
-            it.
-          </span>
-        </div>
-        <div class="tip">
-          <b>Lie with chimes</b>
-          <span>
-            <span class="t-desk">
-              Right-click,
-              <kbd>E</kbd>
-              or gamepad
-              <kbd>B</kbd>
-              .
-            </span>
-            <span class="t-touch">Tap the small gold button.</span>
-            It drops a seed that rings a second later, louder than you, and pulls the bats to it.
-          </span>
-        </div>
-        <div class="tip">
-          <b>Fly, sip, go deeper</b>
-          <span>
-            <span class="t-desk">
-              Follow the mouse, or use
-              <kbd>WASD</kbd>
-              , the arrow keys or a stick.
-            </span>
-            <span class="t-touch">Put a thumb down anywhere and drag.</span>
-            Nectar refills your glow. Sip enough to reach the next depth.
-          </span>
         </div>
       </div>
     </div>
@@ -478,6 +486,7 @@
           pulse: { x: 0, y: 0, r: 50, id: null, flash: 0 },
           chime: { x: 0, y: 0, r: 34, id: null, flash: 0 },
         };
+        let startedAt = 0; // when the current game began (see the blur handler)
         let ac = null,
           lastScreech = 0,
           hintT = 6;
@@ -797,8 +806,16 @@
           hintT = 6;
           buildLevel();
           mode = "play";
+          startedAt = performance.now();
           $("panel").hidden = true;
           cursor();
+          if (input === "touch") {
+            try {
+              stage.scrollIntoView({ block: "center", behavior: "smooth" });
+            } catch (err) {
+              stage.scrollIntoView();
+            }
+          }
         }
 
         /* ---------- actions ---------- */
@@ -923,7 +940,12 @@
         let padVec = { x: 0, y: 0 };
         function pollPad() {
           padVec.x = padVec.y = 0;
-          const ps = navigator.getGamepads ? navigator.getGamepads() : [];
+          let ps = [];
+          try {
+            ps = (navigator.getGamepads && navigator.getGamepads()) || [];
+          } catch (err) {
+            ps = [];
+          }
           let p = null;
           for (const q of ps)
             if (q && q.connected) {
@@ -1573,15 +1595,20 @@
         /* ---------- loop ---------- */
         let prev = performance.now();
         function frame(now) {
+          // ask for the next frame first, so one error can never freeze the game
+          requestAnimationFrame(frame);
           const ms = now - prev,
             dt = Math.min(0.05, ms / 1000);
           prev = now;
-          perf(ms);
-          pollPad();
-          if (mode === "play") update(dt);
-          draw();
-          hud();
-          requestAnimationFrame(frame);
+          try {
+            perf(ms);
+            pollPad();
+            if (mode === "play") update(dt);
+            draw();
+            hud();
+          } catch (err) {
+            showError(err);
+          }
         }
         requestAnimationFrame(frame);
 
@@ -1675,7 +1702,15 @@
         cv.addEventListener("mouseleave", () => {
           ptr.active = false;
         });
-        stage.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+        // While playing, stop the page from scrolling under your thumb.
+        // On the start / pause / game-over screen, scrolling works normally.
+        stage.addEventListener(
+          "touchmove",
+          (e) => {
+            if (mode === "play") e.preventDefault();
+          },
+          { passive: false },
+        );
 
         /* ---------- keyboard ---------- */
         const map = {
@@ -1728,9 +1763,11 @@
           const k = map[e.code];
           if (k) keys[k] = false;
         });
+        // auto-pause when the player leaves, but not in the first second after starting
+        // (some phone browsers send a false "blur" right after a tap)
         addEventListener("blur", () => {
           for (const k in keys) keys[k] = false;
-          pause(true);
+          if (performance.now() - startedAt > 1000) pause(true);
         });
         document.addEventListener("visibilitychange", () => {
           if (document.hidden) pause(true);
@@ -1777,15 +1814,40 @@
           else if (mode === "pause") pause(false);
           e.currentTarget.blur();
         });
-        $("pBtn").addEventListener("click", () => {
+        // Start / resume / restart. Listens to pointerup AND click so it works on every
+        // phone browser; lastTap stops one tap from counting twice.
+        let lastTap = 0;
+        function onStart(e) {
+          const now = performance.now();
+          if (now - lastTap < 400) return;
+          lastTap = now;
           audio();
           if (mode === "pause") pause(false);
           else newGame();
-        });
-        $("pQuit").addEventListener("click", () => {
+        }
+        function onRestart() {
+          const now = performance.now();
+          if (now - lastTap < 400) return;
+          lastTap = now;
           audio();
           newGame();
-        });
+        }
+        for (const type of ["pointerup", "click"]) {
+          $("pBtn").addEventListener(type, onStart);
+          $("pQuit").addEventListener(type, onRestart);
+        }
+
+        // If anything breaks, say so on screen instead of silently freezing.
+        function showError(err) {
+          const box = $("pErr");
+          if (!box || box.dataset.shown) return;
+          box.dataset.shown = "1";
+          box.hidden = false;
+          box.textContent =
+            "Something went wrong: " + ((err && (err.message || err)) || "unknown error");
+          $("panel").hidden = false;
+        }
+        addEventListener("error", (e) => showError(e.error || e.message));
         paintMute();
         setInput(input);
         document.body.classList.toggle("touch", input === "touch");
