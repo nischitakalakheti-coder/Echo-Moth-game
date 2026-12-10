@@ -1,0 +1,1796 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Echo Moth</title>
+    <meta
+      name="claude:search"
+      content="Echo Moth is an original arcade stealth game in a pitch-dark cave. You guide a glowing moth, sending out echo pulses to reveal thorny rocks and sleeping bats, but every pulse makes noise that wakes the bats and draws them to where you were. Drop chime seeds as decoys, sip glowing nectar to keep your light alive, and dive deeper. Plays with mouse, keyboard, touch joystick or gamepad."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;800&family=Nunito:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #071113;
+        --deep: #040a0b;
+        --ink: #e9f1ee;
+        --dim: #8fa8a4;
+        --moth: #f3e3a1;
+        --echo: #8ff0e0;
+        --nectar: #ff7a9c;
+        --gold: #ffc861;
+        --line: #1d3236;
+      }
+      :root[data-theme="light"],
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(120% 80% at 50% 0%, #0d2226 0%, var(--bg) 55%, var(--deep) 100%)
+          fixed;
+        color: var(--ink);
+        font:
+          16px/1.55 Nunito,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+        min-height: 100vh;
+      }
+      .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: clamp(12px, 3vw, 36px) max(4vw, 10px) 40px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 18px;
+        margin-bottom: 12px;
+      }
+      h1 {
+        font:
+          800 clamp(30px, 5vw, 48px) / 1.05 Grandstander,
+          system-ui,
+          sans-serif;
+        margin: 0;
+        color: var(--moth);
+        text-shadow: 0 0 24px rgba(243, 227, 161, 0.35);
+      }
+      header p {
+        margin: 0;
+        color: var(--dim);
+        max-width: 60ch;
+      }
+      .stage {
+        position: relative;
+        height: clamp(320px, 74vh, 680px);
+        height: clamp(320px, 74dvh, 680px);
+        border-radius: 22px;
+        overflow: hidden;
+        background: var(--deep);
+        border: 2px solid var(--line);
+        box-shadow:
+          0 0 0 6px #0a1a1c,
+          0 24px 60px rgba(0, 0, 0, 0.55);
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .stage:fullscreen {
+        height: 100%;
+        border-radius: 0;
+        border: 0;
+        box-shadow: none;
+      }
+      .stage.max {
+        position: fixed;
+        inset: 0;
+        height: auto;
+        z-index: 50;
+        border-radius: 0;
+        border: 0;
+        box-shadow: none;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+      }
+      canvas.hide {
+        cursor: none;
+      }
+      .hud {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        align-items: center;
+        padding: 10px 10px 0 14px;
+        pointer-events: none;
+        font-weight: 700;
+        font-size: 14px;
+        color: var(--ink);
+        text-shadow: 0 1px 3px #000;
+      }
+      .bar {
+        width: clamp(80px, 18vw, 170px);
+        height: 10px;
+        border-radius: 9px;
+        background: #13282b;
+        overflow: hidden;
+        border: 1px solid #2a4549;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #d9b84f, var(--moth));
+        transform-origin: left;
+        transition: transform 0.12s;
+      }
+      .bar.low i {
+        background: linear-gradient(90deg, #c9405f, var(--nectar));
+      }
+      .hud .sp {
+        flex: 1;
+      }
+      .lives {
+        color: var(--nectar);
+        letter-spacing: 2px;
+      }
+      .ib {
+        pointer-events: auto;
+        width: 44px;
+        height: 44px;
+        min-height: 0;
+        padding: 0;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        background: rgba(10, 26, 28, 0.7);
+        border: 1px solid #2f4c50;
+        box-shadow: none;
+        color: var(--ink);
+      }
+      .ib svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .icons {
+        display: flex;
+        gap: 6px;
+      }
+      .panel {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: rgba(3, 8, 9, 0.74);
+        padding: 20px;
+        z-index: 2;
+      }
+      .panel[hidden] {
+        display: none;
+      }
+      .card {
+        max-width: 440px;
+        text-align: center;
+      }
+      .card h2 {
+        font:
+          800 clamp(28px, 5vw, 44px) / 1.05 Grandstander,
+          system-ui,
+          sans-serif;
+        margin: 0 0 10px;
+        color: var(--moth);
+      }
+      .card p {
+        margin: 0 0 14px;
+        color: #c5d6d2;
+      }
+      .card .score {
+        font:
+          800 22px Grandstander,
+          system-ui,
+          sans-serif;
+        color: var(--gold);
+      }
+      .card .how {
+        font-size: 14px;
+        color: var(--dim);
+      }
+      button {
+        font:
+          700 16px Nunito,
+          system-ui,
+          sans-serif;
+        min-height: 48px;
+        padding: 10px 26px;
+        border-radius: 999px;
+        border: 2px solid transparent;
+        cursor: pointer;
+        color: #10201f;
+        background: var(--moth);
+        box-shadow: 0 0 22px rgba(243, 227, 161, 0.35);
+        touch-action: manipulation;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--echo);
+        outline-offset: 3px;
+      }
+      button:active {
+        transform: scale(0.96);
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .ghost {
+        background: transparent;
+        color: var(--ink);
+        border-color: #2f4c50;
+        box-shadow: none;
+      }
+      .tips {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+        gap: 14px;
+        margin-top: 18px;
+      }
+      .tip {
+        background: rgba(16, 34, 37, 0.6);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 14px 16px;
+      }
+      .tip b {
+        display: block;
+        font:
+          700 17px Grandstander,
+          system-ui,
+          sans-serif;
+        margin-bottom: 2px;
+      }
+      .tip:nth-child(1) b {
+        color: var(--echo);
+      }
+      .tip:nth-child(2) b {
+        color: var(--gold);
+      }
+      .tip:nth-child(3) b {
+        color: var(--nectar);
+      }
+      .tip span {
+        color: #b7c9c5;
+        font-size: 15px;
+      }
+      kbd {
+        font:
+          700 13px Nunito,
+          sans-serif;
+        background: #16302f;
+        border: 1px solid #2f4c50;
+        border-radius: 6px;
+        padding: 1px 6px;
+        white-space: nowrap;
+      }
+      .t-touch {
+        display: none;
+      }
+      body.touch .t-touch {
+        display: inline;
+      }
+      body.touch .t-desk {
+        display: none;
+      }
+      @media (max-width: 600px) {
+        .hud {
+          font-size: 13px;
+          gap: 6px 10px;
+        }
+        .wrap {
+          padding-inline: 8px;
+        }
+        header p {
+          font-size: 15px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .bar i {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>Echo Moth</h1>
+        <p>
+          To see the cave, you must sing into it — and every song tells the bats where you were.
+        </p>
+      </header>
+
+      <div class="stage" id="stage">
+        <canvas id="cv"></canvas>
+        <div class="hud">
+          <span>Glow</span>
+          <span class="bar" id="bar"><i id="barI"></i></span>
+          <span class="lives" id="lives">♥♥♥</span>
+          <span id="chimes">Chimes 2</span>
+          <span id="depth">Depth 1</span>
+          <span id="score">0</span>
+          <span class="sp"></span>
+          <span class="icons">
+            <button class="ib" id="bMute" aria-label="Mute sound">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 9h4l5-4v14l-5-4H4z" />
+                <path id="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+              </svg>
+            </button>
+            <button class="ib" id="bFull" aria-label="Full screen">
+              <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+            </button>
+            <button class="ib" id="bPause" aria-label="Pause">
+              <svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14" /></svg>
+            </button>
+          </span>
+        </div>
+        <div class="panel" id="panel">
+          <div class="card">
+            <h2 id="pTitle">Echo Moth</h2>
+            <p id="pText">
+              You are a small moth lost in a black cave. Pulse to see. Bats sleep until they hear
+              you — then they fly to the sound, not to you. Sip nectar before your glow fades.
+            </p>
+            <p class="score" id="pScore" hidden></p>
+            <div class="row">
+              <button id="pBtn">Start flying</button>
+              <button class="ghost" id="pQuit" hidden>Restart</button>
+            </div>
+            <p class="how" style="margin-top: 14px">
+              <span class="t-desk">
+                Mouse to fly · Click or
+                <kbd>Space</kbd>
+                to pulse · Right-click or
+                <kbd>E</kbd>
+                for a chime · Gamepad works too
+              </span>
+              <span class="t-touch">
+                Drag anywhere to fly with the joystick · Big button pulses · Small button drops a
+                chime
+              </span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="tips">
+        <div class="tip">
+          <b>Pulse to see</b>
+          <span>
+            <span class="t-desk">
+              Click,
+              <kbd>Space</kbd>
+              or gamepad
+              <kbd>A</kbd>
+              .
+            </span>
+            <span class="t-touch">Tap the big mint button.</span>
+            The echo ring lights up rocks and bats for a moment, and it wakes every bat that hears
+            it.
+          </span>
+        </div>
+        <div class="tip">
+          <b>Lie with chimes</b>
+          <span>
+            <span class="t-desk">
+              Right-click,
+              <kbd>E</kbd>
+              or gamepad
+              <kbd>B</kbd>
+              .
+            </span>
+            <span class="t-touch">Tap the small gold button.</span>
+            It drops a seed that rings a second later, louder than you, and pulls the bats to it.
+          </span>
+        </div>
+        <div class="tip">
+          <b>Fly, sip, go deeper</b>
+          <span>
+            <span class="t-desk">
+              Follow the mouse, or use
+              <kbd>WASD</kbd>
+              , the arrow keys or a stick.
+            </span>
+            <span class="t-touch">Put a thumb down anywhere and drag.</span>
+            Nectar refills your glow. Sip enough to reach the next depth.
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      {
+        const cv = document.getElementById("cv"),
+          ctx = cv.getContext("2d", { alpha: false }),
+          stage = document.getElementById("stage");
+        const $ = (id) => document.getElementById(id);
+        const R = (a, b) => a + Math.random() * (b - a),
+          clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+          TAU = Math.PI * 2;
+        const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+        const store = {
+          get(k) {
+            try {
+              return localStorage.getItem(k);
+            } catch (e) {
+              return null;
+            }
+          },
+          set(k, v) {
+            try {
+              localStorage.setItem(k, v);
+            } catch (e) {}
+          },
+        };
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let W = 800,
+          H = 500,
+          DPR = 1,
+          maxDPR = Math.min(2, window.devicePixelRatio || 1),
+          bg = null,
+          G = null,
+          mode = "menu";
+        let best = +(store.get("echomoth-best") || 0),
+          muted = store.get("echomoth-muted") === "1";
+        let input = matchMedia("(pointer: coarse)").matches ? "touch" : "mouse";
+        const ptr = { x: 400, y: 250, active: false },
+          keys = {};
+        const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0, vx: 0, vy: 0 };
+        const btn = {
+          pulse: { x: 0, y: 0, r: 50, id: null, flash: 0 },
+          chime: { x: 0, y: 0, r: 34, id: null, flash: 0 },
+        };
+        let ac = null,
+          lastScreech = 0,
+          hintT = 6;
+
+        /* ---------- audio & haptics ---------- */
+        function audio() {
+          if (!ac) {
+            try {
+              ac = new (window.AudioContext || window.webkitAudioContext)();
+            } catch (e) {}
+          }
+          if (ac && ac.state === "suspended") ac.resume().catch(() => {});
+        }
+        function tone(f1, f2, dur, type = "sine", vol = 0.12, delay = 0) {
+          if (!ac || muted) return;
+          const t = ac.currentTime + delay,
+            o = ac.createOscillator(),
+            g = ac.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(f1, t);
+          o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g).connect(ac.destination);
+          o.start(t);
+          o.stop(t + dur + 0.03);
+        }
+        let padRef = null;
+        function buzz(ms, mag = 0.5) {
+          try {
+            if (input === "touch" && navigator.vibrate) navigator.vibrate(ms);
+          } catch (e) {}
+          try {
+            const a = padRef && padRef.vibrationActuator;
+            if (input === "pad" && a)
+              a.playEffect("dual-rumble", {
+                duration: ms,
+                strongMagnitude: mag,
+                weakMagnitude: mag * 0.6,
+              }).catch(() => {});
+          } catch (e) {}
+        }
+        const sfx = {
+          pulse() {
+            tone(1900, 520, 0.32, "sine", 0.13);
+            tone(950, 260, 0.3, "sine", 0.05, 0.05);
+            buzz(12, 0.2);
+          },
+          chime() {
+            tone(880, 876, 0.9, "triangle", 0.12);
+            tone(1320, 1316, 0.8, "triangle", 0.07, 0.12);
+            tone(1760, 1750, 0.6, "sine", 0.05, 0.24);
+          },
+          drop() {
+            tone(300, 500, 0.08, "triangle", 0.06);
+            buzz(8, 0.15);
+          },
+          sip() {
+            tone(620, 1240, 0.14, "triangle", 0.11);
+            tone(930, 1860, 0.12, "sine", 0.05, 0.07);
+            buzz(15, 0.25);
+          },
+          screech() {
+            tone(2600, 1500, 0.16, "sawtooth", 0.035);
+            tone(2900, 1700, 0.12, "sawtooth", 0.025, 0.08);
+          },
+          hit() {
+            tone(220, 55, 0.45, "square", 0.1);
+            buzz(120, 0.9);
+          },
+          fail() {
+            tone(200, 160, 0.12, "triangle", 0.06);
+            buzz(30, 0.2);
+          },
+          deeper() {
+            [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.35, "triangle", 0.08, i * 0.1));
+            buzz(40, 0.4);
+          },
+          over() {
+            [440, 370, 311, 262].forEach((f, i) =>
+              tone(f, f * 0.98, 0.4, "triangle", 0.08, i * 0.16),
+            );
+          },
+        };
+
+        /* ---------- pre-rendered sprites (no per-frame gradients or blur) ---------- */
+        function glowSprite(rgb, size, stops) {
+          const c = document.createElement("canvas");
+          c.width = c.height = size;
+          const g = c.getContext("2d"),
+            h = size / 2;
+          const gr = g.createRadialGradient(h, h, 0, h, h, h);
+          stops.forEach(([o, a]) => gr.addColorStop(o, `rgba(${rgb},${a})`));
+          g.fillStyle = gr;
+          g.fillRect(0, 0, size, size);
+          return c;
+        }
+        const SPR = {
+          light: glowSprite("243,227,161", 256, [
+            [0, 0.24],
+            [0.3, 0.1],
+            [0.6, 0.035],
+            [1, 0],
+          ]),
+          moth: glowSprite("246,236,192", 96, [
+            [0, 0.75],
+            [0.35, 0.25],
+            [1, 0],
+          ]),
+          coral: glowSprite("255,122,156", 96, [
+            [0, 0.55],
+            [0.4, 0.18],
+            [1, 0],
+          ]),
+          gold: glowSprite("255,200,97", 96, [
+            [0, 0.6],
+            [0.4, 0.2],
+            [1, 0],
+          ]),
+          red: glowSprite("255,51,85", 32, [
+            [0, 0.9],
+            [0.4, 0.35],
+            [1, 0],
+          ]),
+        };
+
+        /* ---------- sizing, quality & backdrop ---------- */
+        function makeBg() {
+          bg = document.createElement("canvas");
+          bg.width = Math.round(W * DPR);
+          bg.height = Math.round(H * DPR);
+          const b = bg.getContext("2d");
+          b.scale(DPR, DPR);
+          b.fillStyle = "#040a0b";
+          b.fillRect(0, 0, W, H);
+          for (let i = 0; i < (W * H) / 900; i++) {
+            b.fillStyle = `rgba(${(120 + R(0, 60)) | 0},${(170 + R(0, 60)) | 0},${(160 + R(0, 50)) | 0},${R(0.02, 0.09)})`;
+            b.fillRect(R(0, W), R(0, H), R(1, 2.4), R(1, 2.4));
+          }
+          b.fillStyle = "#0c1b1d";
+          for (let x = -10; x < W + 20; x += R(18, 46)) {
+            const w = R(12, 34),
+              h = R(14, 70);
+            b.beginPath();
+            b.moveTo(x, 0);
+            b.lineTo(x + w / 2 + R(-4, 4), h);
+            b.lineTo(x + w, 0);
+            b.fill();
+          }
+          for (let x = -10; x < W + 20; x += R(24, 60)) {
+            const w = R(16, 40),
+              h = R(8, 40);
+            b.beginPath();
+            b.moveTo(x, H);
+            b.lineTo(x + w / 2, H - h);
+            b.lineTo(x + w, H);
+            b.fill();
+          }
+        }
+        function layoutButtons() {
+          const s = clamp(Math.min(W, H) * 0.11, 38, 58),
+            pad = Math.max(18, s * 0.45);
+          btn.pulse.r = s;
+          btn.pulse.x = W - s - pad;
+          btn.pulse.y = H - s - pad;
+          btn.chime.r = s * 0.66;
+          btn.chime.x = btn.pulse.x - s * 1.75;
+          btn.chime.y = btn.pulse.y - s * 0.95;
+        }
+        function resize() {
+          const r = stage.getBoundingClientRect();
+          W = Math.max(280, r.width);
+          H = Math.max(260, r.height);
+          DPR = Math.min(DPR || maxDPR, maxDPR);
+          cv.width = Math.round(W * DPR);
+          cv.height = Math.round(H * DPR);
+          makeBg();
+          layoutButtons();
+          if (G) {
+            const m = G.moth;
+            m.x = clamp(m.x, 12, W - 12);
+            m.y = clamp(m.y, 12, H - 12);
+          }
+        }
+        DPR = maxDPR;
+        const ro = new ResizeObserver(resize);
+        ro.observe(stage);
+        // adaptive resolution: drop pixel density if frames run slow
+        let perfAcc = 0,
+          perfN = 0,
+          lowFx = false;
+        function perf(ms) {
+          if (mode !== "play") return;
+          perfAcc += ms;
+          perfN++;
+          if (perfN >= 90) {
+            const avg = perfAcc / perfN;
+            perfAcc = perfN = 0;
+            if (avg > 21 && DPR > 1) {
+              maxDPR = Math.max(1, DPR - 0.5);
+              DPR = maxDPR;
+              resize();
+            } else if (avg > 21 && !lowFx) lowFx = true;
+          }
+        }
+
+        /* ---------- level ---------- */
+        function spikes(r) {
+          const n = 7 + ((Math.random() * 4) | 0),
+            p = [];
+          for (let i = 0; i < n; i++) {
+            const a = (i / n) * TAU + R(-0.2, 0.2);
+            p.push([Math.cos(a) * r * R(0.65, 1.2), Math.sin(a) * r * R(0.65, 1.2)]);
+          }
+          return p;
+        }
+        function blocked(p, pad) {
+          if (G.rocks.some((r) => dist(p, r) < r.r + pad)) return true;
+          if (G.bats.some((b) => dist(p, b) < pad * 1.5)) return true;
+          if (
+            input === "touch" &&
+            (dist(p, btn.pulse) < btn.pulse.r + 40 || dist(p, btn.chime) < btn.chime.r + 40)
+          )
+            return true;
+          return false;
+        }
+        function spot(pad, away) {
+          for (let i = 0; i < 80; i++) {
+            const p = { x: R(pad, W - pad), y: R(pad + 40, H - pad) };
+            if (dist(p, G.moth) < away || blocked(p, pad)) continue;
+            return p;
+          }
+          return { x: R(pad, W - pad), y: R(pad + 40, H - pad) };
+        }
+        function addFlower() {
+          const p = spot(34, 170);
+          G.flowers.push({
+            x: p.x,
+            y: p.y,
+            ph: R(0, 6),
+            rev: 0,
+            ring: -1,
+            hue: Math.random() < 0.5 ? 0 : 1,
+          });
+        }
+        function buildLevel() {
+          G.rocks = [];
+          G.bats = [];
+          G.flowers = [];
+          G.rings = [];
+          G.decoys = [];
+          const area = clamp((W * H) / (820 * 520), 0.45, 1.6),
+            d = G.depth;
+          const nr = Math.round((5 + d * 2) * area),
+            nb = Math.min(12, Math.round((1 + d) * Math.max(0.7, area)));
+          for (let i = 0; i < nr; i++) {
+            const p = spot(40, 110),
+              r = R(13, 27) + Math.min(d, 6);
+            G.rocks.push({ x: p.x, y: p.y, r, pts: spikes(r), rev: 0, ring: -1 });
+          }
+          for (let i = 0; i < nb; i++) {
+            const p = spot(30, 230);
+            G.bats.push({
+              x: p.x,
+              y: p.y,
+              hx: p.x,
+              hy: p.y,
+              st: "sleep",
+              tx: 0,
+              ty: 0,
+              sx: 0,
+              sy: 0,
+              t: 0,
+              wa: R(0, 6),
+              rev: 0,
+              ring: -1,
+              flap: R(0, 6),
+              vx: 0,
+              vy: 0,
+            });
+          }
+          addFlower();
+          addFlower();
+          G.banner = 2.4;
+          G.need = 4 + d;
+          G.got = 0;
+        }
+        function newGame() {
+          G = {
+            score: 0,
+            lives: 3,
+            energy: 100,
+            chimes: 2,
+            depth: 1,
+            got: 0,
+            need: 5,
+            inv: 1.5,
+            shake: 0,
+            t: 0,
+            banner: 0,
+            ringId: 0,
+            cd: 0,
+            moth: { x: W / 2, y: H / 2, vx: 0, vy: 0, flap: 0 },
+            rings: [],
+            decoys: [],
+            bats: [],
+            rocks: [],
+            flowers: [],
+            parts: [],
+          };
+          ptr.x = W / 2;
+          ptr.y = H / 2;
+          ptr.active = false;
+          joy.id = null;
+          joy.vx = joy.vy = 0;
+          hintT = 6;
+          buildLevel();
+          mode = "play";
+          $("panel").hidden = true;
+          cursor();
+        }
+
+        /* ---------- actions ---------- */
+        function burst(x, y, col, n, sp = 120) {
+          if (lowFx) n = (n / 2) | 0;
+          for (let i = 0; i < n; i++) {
+            const a = R(0, TAU),
+              s = R(sp * 0.3, sp);
+            G.parts.push({
+              x,
+              y,
+              vx: Math.cos(a) * s,
+              vy: Math.sin(a) * s,
+              life: R(0.5, 1.1),
+              col,
+            });
+          }
+        }
+        function noise(x, y, rad) {
+          let woke = false;
+          for (const b of G.bats) {
+            if (b.st === "lunge") continue;
+            if (Math.hypot(b.x - x, b.y - y) < rad) {
+              if (b.st === "sleep") woke = true;
+              b.st = "hunt";
+              b.tx = x + R(-18, 18);
+              b.ty = y + R(-18, 18);
+            }
+          }
+          if (woke && G.t - lastScreech > 0.4) {
+            lastScreech = G.t;
+            sfx.screech();
+          }
+        }
+        function pulse() {
+          if (mode !== "play" || G.cd > 0) return;
+          const m = G.moth;
+          if (G.energy < 8) {
+            sfx.fail();
+            return;
+          }
+          G.energy -= 8;
+          G.cd = 0.28;
+          btn.pulse.flash = 1;
+          G.rings.push({
+            id: ++G.ringId,
+            x: m.x,
+            y: m.y,
+            r: 6,
+            max: 330,
+            spd: 430,
+            col: "143,240,224",
+          });
+          noise(m.x, m.y, 320);
+          sfx.pulse();
+        }
+        function chime() {
+          if (mode !== "play") return;
+          if (G.chimes <= 0) {
+            sfx.fail();
+            return;
+          }
+          G.chimes--;
+          btn.chime.flash = 1;
+          G.decoys.push({ x: G.moth.x, y: G.moth.y, t: 1.3 });
+          sfx.drop();
+        }
+        function hurt(why) {
+          G.lives--;
+          G.inv = 2;
+          G.shake = reduce ? 0 : 0.45;
+          sfx.hit();
+          burst(G.moth.x, G.moth.y, "243,227,161", 26, 200);
+          if (G.lives <= 0) end(why);
+        }
+        function showPanel(title, text, score, label, restart) {
+          $("pTitle").textContent = title;
+          $("pText").textContent = text;
+          $("pScore").hidden = !score;
+          $("pScore").textContent = score || "";
+          $("pBtn").textContent = label;
+          $("pQuit").hidden = !restart;
+          $("panel").hidden = false;
+          cursor();
+          if (input !== "touch") $("pBtn").focus({ preventScroll: true });
+        }
+        function end(why) {
+          mode = "over";
+          sfx.over();
+          const nb = G.score > best;
+          if (nb) {
+            best = G.score;
+            store.set("echomoth-best", best);
+          }
+          showPanel(
+            why,
+            `You reached depth ${G.depth}. Tip: pulse, then slip away — bats fly to the echo, not to you.`,
+            nb ? `New best: ${G.score}` : `Score ${G.score} · Best ${best}`,
+            "Fly again",
+            false,
+          );
+        }
+        function pause(on) {
+          if (on && mode === "play") {
+            mode = "pause";
+            joy.id = null;
+            joy.vx = joy.vy = 0;
+            for (const k in keys) keys[k] = false;
+            showPanel("Paused", "The cave holds its breath.", "", "Resume", true);
+          } else if (!on && mode === "pause") {
+            mode = "play";
+            $("panel").hidden = true;
+            cursor();
+          }
+        }
+        function cursor() {
+          cv.classList.toggle("hide", mode === "play" && input === "mouse");
+        }
+
+        /* ---------- gamepad ---------- */
+        const padPrev = { a: false, b: false, start: false };
+        let padVec = { x: 0, y: 0 };
+        function pollPad() {
+          padVec.x = padVec.y = 0;
+          const ps = navigator.getGamepads ? navigator.getGamepads() : [];
+          let p = null;
+          for (const q of ps)
+            if (q && q.connected) {
+              p = q;
+              break;
+            }
+          padRef = p;
+          if (!p) return;
+          let x = p.axes[0] || 0,
+            y = p.axes[1] || 0;
+          const bt = (i) => !!(p.buttons[i] && p.buttons[i].pressed);
+          if (bt(14)) x = -1;
+          if (bt(15)) x = 1;
+          if (bt(12)) y = -1;
+          if (bt(13)) y = 1;
+          const l = Math.hypot(x, y);
+          if (l > 0.2) {
+            const k = Math.min(1, (l - 0.2) / 0.75) / l;
+            padVec.x = x * k;
+            padVec.y = y * k;
+            setInput("pad");
+          }
+          const a = bt(0) || bt(7) || bt(5),
+            b = bt(1) || bt(2) || bt(6) || bt(4),
+            st = bt(9);
+          if (a || b || st) setInput("pad");
+          if (a && !padPrev.a) {
+            audio();
+            if (mode === "play") pulse();
+            else $("pBtn").click();
+          }
+          if (b && !padPrev.b) chime();
+          if (st && !padPrev.start) {
+            if (mode === "play") pause(true);
+            else $("pBtn").click();
+          }
+          padPrev.a = a;
+          padPrev.b = b;
+          padPrev.start = st;
+        }
+        function setInput(k) {
+          if (input !== k) {
+            input = k;
+            document.body.classList.toggle("touch", k === "touch");
+            cursor();
+          }
+        }
+
+        /* ---------- update ---------- */
+        function update(dt) {
+          G.t += dt;
+          const m = G.moth,
+            d = G.depth;
+          hintT = Math.max(0, hintT - dt);
+          for (const b of Object.values(btn)) b.flash = Math.max(0, b.flash - dt * 4);
+          G.cd = Math.max(0, G.cd - dt);
+          // movement: analog (joystick/stick/keys) or follow the mouse
+          const kx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0),
+            ky = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+          let ix = joy.vx + padVec.x + kx,
+            iy = joy.vy + padVec.y + ky;
+          const il = Math.hypot(ix, iy);
+          if (il > 1) {
+            ix /= il;
+            iy /= il;
+          }
+          const MAX = 255;
+          let wx = 0,
+            wy = 0;
+          if (il > 0.01) {
+            ptr.active = false;
+            wx = ix * MAX;
+            wy = iy * MAX;
+          } else if (ptr.active && input === "mouse") {
+            const dx = ptr.x - m.x,
+              dy = ptr.y - m.y,
+              dd = Math.hypot(dx, dy);
+            if (dd > 4) {
+              const sp = Math.min(MAX, dd * 5);
+              wx = (dx / dd) * sp;
+              wy = (dy / dd) * sp;
+            }
+          }
+          const resp = Math.min(1, dt * 9);
+          m.vx += (wx - m.vx) * resp;
+          m.vy += (wy - m.vy) * resp;
+          m.x = clamp(m.x + m.vx * dt + Math.sin(G.t * 9) * 0.2, 10, W - 10);
+          m.y = clamp(m.y + m.vy * dt + Math.cos(G.t * 7) * 0.2, 10, H - 10);
+          m.flap += dt * (16 + Math.hypot(m.vx, m.vy) * 0.06);
+
+          G.energy -= dt * (1.1 + 0.18 * d);
+          if (G.energy <= 0) {
+            G.energy = 0;
+            end("Your glow faded out");
+            return;
+          }
+          G.inv = Math.max(0, G.inv - dt);
+          G.shake = Math.max(0, G.shake - dt);
+          G.banner = Math.max(0, G.banner - dt);
+
+          for (const r of G.rings) {
+            r.r += r.spd * dt;
+            const rr = r.r * r.r;
+            for (const arr of [G.rocks, G.bats, G.flowers])
+              for (const o of arr) {
+                if (o.ring !== r.id) {
+                  const ex = o.x - r.x,
+                    ey = o.y - r.y;
+                  if (ex * ex + ey * ey < rr) {
+                    o.ring = r.id;
+                    o.rev = 1;
+                  }
+                }
+              }
+          }
+          G.rings = G.rings.filter((r) => r.r < r.max);
+          const fade = dt * 0.55;
+          for (const arr of [G.rocks, G.bats, G.flowers])
+            for (const o of arr) o.rev = Math.max(0, o.rev - fade);
+
+          for (const c of G.decoys) {
+            c.t -= dt;
+            if (c.t <= 0 && !c.rang) {
+              c.rang = true;
+              G.rings.push({
+                id: ++G.ringId,
+                x: c.x,
+                y: c.y,
+                r: 4,
+                max: 220,
+                spd: 300,
+                col: "255,200,97",
+              });
+              noise(c.x, c.y, 560);
+              sfx.chime();
+              burst(c.x, c.y, "255,200,97", 14, 90);
+            }
+          }
+          G.decoys = G.decoys.filter((c) => !c.rang);
+
+          const base = 105 + d * 13;
+          for (const b of G.bats) {
+            b.flap += dt * (b.st === "sleep" ? 1.5 : 15);
+            const md = dist(b, m);
+            if (b.st === "sleep") {
+              if (d >= 3 && Math.random() < dt * 0.006 * d) {
+                b.st = "search";
+                b.sx = b.x;
+                b.sy = b.y;
+                b.t = 4;
+              }
+              continue;
+            }
+            let gx = b.tx,
+              gy = b.ty,
+              s = base;
+            if (b.st === "lunge") {
+              gx = m.x;
+              gy = m.y;
+              s = base * 1.45;
+              b.t -= dt;
+              if (b.t <= 0) {
+                b.st = "search";
+                b.sx = b.x;
+                b.sy = b.y;
+                b.t = 2;
+              }
+            } else if (b.st === "hunt") {
+              if (Math.hypot(b.x - gx, b.y - gy) < 10) {
+                b.st = "search";
+                b.sx = b.x;
+                b.sy = b.y;
+                b.t = 2.6;
+              }
+            } else if (b.st === "search") {
+              b.t -= dt;
+              b.wa += R(-4, 4) * dt;
+              gx = b.sx + Math.cos(b.wa) * 60;
+              gy = b.sy + Math.sin(b.wa) * 60;
+              s = base * 0.55;
+              if (md < 80) {
+                b.st = "lunge";
+                b.t = 1.1;
+                b.rev = Math.max(b.rev, 0.6);
+                if (G.t - lastScreech > 0.4) {
+                  lastScreech = G.t;
+                  sfx.screech();
+                }
+              }
+              if (b.t <= 0) b.st = "home";
+            } else if (b.st === "home") {
+              gx = b.hx;
+              gy = b.hy;
+              s = base * 0.7;
+              if (Math.hypot(b.x - gx, b.y - gy) < 6) {
+                b.st = "sleep";
+                b.x = b.hx;
+                b.y = b.hy;
+                continue;
+              }
+              if (md < 55) {
+                b.st = "lunge";
+                b.t = 1;
+              }
+            }
+            const ex = gx - b.x,
+              ey = gy - b.y,
+              el = Math.hypot(ex, ey) || 1;
+            b.vx += ((ex / el) * s - b.vx) * Math.min(1, dt * 4);
+            b.vy += ((ey / el) * s - b.vy) * Math.min(1, dt * 4);
+            b.x = clamp(b.x + b.vx * dt, 8, W - 8);
+            b.y = clamp(b.y + b.vy * dt, 8, H - 8);
+            if (md < 16 && G.inv <= 0) {
+              b.st = "home";
+              hurt("The bats caught you");
+              if (mode !== "play") return;
+            }
+          }
+
+          for (const r of G.rocks) {
+            const rd = dist(r, m),
+              lim = r.r * 0.82 + 6;
+            if (rd < lim) {
+              const nx = (m.x - r.x) / (rd || 1),
+                ny = (m.y - r.y) / (rd || 1);
+              m.x = r.x + nx * lim;
+              m.y = r.y + ny * lim;
+              m.vx = nx * 160;
+              m.vy = ny * 160;
+              r.rev = 1;
+              if (G.inv <= 0) {
+                hurt("Pricked by a thornstone");
+                if (mode !== "play") return;
+              }
+            }
+          }
+
+          for (let i = G.flowers.length - 1; i >= 0; i--) {
+            const f = G.flowers[i];
+            f.ph += dt * 3;
+            if (dist(f, m) < 26) {
+              G.flowers.splice(i, 1);
+              G.energy = Math.min(100, G.energy + 26);
+              G.score += 10 * d;
+              G.got++;
+              sfx.sip();
+              burst(f.x, f.y, f.hue ? "255,200,97" : "255,122,156", 18, 140);
+              if (Math.random() < 0.3 && G.chimes < 3) {
+                G.chimes++;
+                G.toast = { txt: "+1 chime", x: f.x, y: f.y, t: 1.2 };
+              }
+              if (G.got >= G.need) {
+                G.depth++;
+                G.score += 50 * d;
+                G.energy = Math.min(100, G.energy + 25);
+                if (G.lives < 3 && G.depth % 2 === 1) G.lives++;
+                sfx.deeper();
+                buildLevel();
+                G.inv = 1.5;
+                return;
+              }
+              addFlower();
+            }
+          }
+
+          for (const p of G.parts) {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vx *= 0.96;
+            p.vy *= 0.96;
+            p.life -= dt;
+          }
+          G.parts = G.parts.filter((p) => p.life > 0);
+          if (G.toast) {
+            G.toast.t -= dt;
+            G.toast.y -= 20 * dt;
+            if (G.toast.t <= 0) G.toast = null;
+          }
+        }
+
+        /* ---------- drawing ---------- */
+        function light() {
+          return 60 + 70 * (G.energy / 100);
+        }
+        function vis(o) {
+          return clamp(Math.max(o.rev, 1 - dist(o, G.moth) / light()), 0, 1);
+        }
+        function spr(s, x, y, size, a = 1) {
+          ctx.globalAlpha = a;
+          ctx.drawImage(s, x - size / 2, y - size / 2, size, size);
+          ctx.globalAlpha = 1;
+        }
+        function drawRock(r, a) {
+          ctx.save();
+          ctx.translate(r.x, r.y);
+          ctx.globalAlpha = a;
+          ctx.beginPath();
+          r.pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+          ctx.closePath();
+          ctx.fillStyle = "#4a626a";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "rgba(143,240,224,.55)";
+          ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,.16)";
+          ctx.beginPath();
+          ctx.arc(-r.r * 0.25, -r.r * 0.3, r.r * 0.25, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = "rgba(0,0,0,.22)";
+          ctx.beginPath();
+          ctx.arc(r.r * 0.25, r.r * 0.3, r.r * 0.35, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+        function drawBat(b, a) {
+          const awake = b.st !== "sleep";
+          if (awake) {
+            const ea = Math.max(a, b.st === "home" ? 0.25 : 0.6);
+            spr(SPR.red, b.x, b.y - 1, b.st === "lunge" ? 30 : 20, ea);
+          }
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          if (!awake) {
+            ctx.globalAlpha = a;
+            ctx.fillStyle = "#3c2f52";
+            ctx.strokeStyle = "#b7a6e6";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 7, 12 + Math.sin(b.flap) * 0.6, 0, 0, TAU);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-3, -12);
+            ctx.lineTo(-2, -17);
+            ctx.moveTo(3, -12);
+            ctx.lineTo(2, -17);
+            ctx.stroke();
+            ctx.strokeStyle = "#e0d6ff";
+            ctx.beginPath();
+            ctx.moveTo(-4, 4);
+            ctx.lineTo(-1, 4);
+            ctx.moveTo(1, 4);
+            ctx.lineTo(4, 4);
+            ctx.stroke();
+            ctx.globalAlpha = a * 0.8;
+            ctx.fillStyle = "#b7a6e6";
+            ctx.font = "700 10px Nunito,sans-serif";
+            ctx.fillText("z", 9, -10 - Math.sin(b.flap) * 2);
+          } else {
+            const f = Math.sin(b.flap) * 9,
+              dir = b.vx < 0 ? -1 : 1;
+            ctx.globalAlpha = a;
+            ctx.fillStyle = "#2e2440";
+            ctx.strokeStyle = "#c4b3f5";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(0, -2);
+            ctx.quadraticCurveTo(-10, -10 - f, -22, -4 - f);
+            ctx.quadraticCurveTo(-16, 0, -14, 4);
+            ctx.quadraticCurveTo(-8, 0, 0, 4);
+            ctx.quadraticCurveTo(8, 0, 14, 4);
+            ctx.quadraticCurveTo(16, 0, 22, -4 - f);
+            ctx.quadraticCurveTo(10, -10 - f, 0, -2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(0, 1, 5, 7, 0, 0, TAU);
+            ctx.fill();
+            ctx.stroke();
+            ctx.globalAlpha = Math.max(a, b.st === "home" ? 0.25 : 0.6);
+            ctx.fillStyle = b.st === "lunge" ? "#ff2d55" : "#ff5a5a";
+            ctx.beginPath();
+            ctx.arc(-2 + dir, -1, 1.8, 0, TAU);
+            ctx.arc(2 + dir, -1, 1.8, 0, TAU);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+        function drawFlower(f) {
+          const a = Math.max(0.4 + Math.sin(f.ph) * 0.12, vis(f)),
+            c = f.hue ? "255,200,97" : "255,122,156";
+          spr(f.hue ? SPR.gold : SPR.coral, f.x, f.y, 72, a);
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.globalAlpha = a;
+          ctx.rotate(f.ph * 0.15);
+          ctx.fillStyle = `rgb(${c})`;
+          for (let i = 0; i < 5; i++) {
+            ctx.rotate(TAU / 5);
+            ctx.beginPath();
+            ctx.ellipse(0, -7, 4, 6.5, 0, 0, TAU);
+            ctx.fill();
+          }
+          ctx.fillStyle = "#fff6d6";
+          ctx.beginPath();
+          ctx.arc(0, 0, 3.4, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+        function drawMoth(m) {
+          const blink = G.inv > 0 && Math.floor(G.inv * 12) % 2;
+          spr(SPR.moth, m.x, m.y, 64, blink ? 0.3 : 0.9);
+          ctx.save();
+          ctx.translate(m.x, m.y);
+          ctx.rotate(clamp(m.vx / 400, -0.4, 0.4));
+          if (blink) ctx.globalAlpha = 0.45;
+          const w = 0.35 + Math.abs(Math.sin(m.flap)) * 0.65;
+          ctx.fillStyle = "#f6ecc0";
+          for (const s of [-1, 1]) {
+            ctx.beginPath();
+            ctx.ellipse(s * 9 * w, -4, 10 * w, 8, s * 0.5, 0, TAU);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(s * 7 * w, 6, 7 * w, 6, -s * 0.5, 0, TAU);
+            ctx.fill();
+          }
+          ctx.fillStyle = "#d9b84f";
+          for (const s of [-1, 1]) {
+            ctx.beginPath();
+            ctx.arc(s * 10 * w, -4, 2.6 * w, 0, TAU);
+            ctx.fill();
+          }
+          ctx.fillStyle = "#8a6a3a";
+          ctx.beginPath();
+          ctx.ellipse(0, 1, 3, 8, 0, 0, TAU);
+          ctx.fill();
+          ctx.strokeStyle = "#8a6a3a";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(-1, -6);
+          ctx.quadraticCurveTo(-5, -12, -7, -13);
+          ctx.moveTo(1, -6);
+          ctx.quadraticCurveTo(5, -12, 7, -13);
+          ctx.stroke();
+          ctx.restore();
+        }
+        function drawTouchUI() {
+          // joystick
+          if (joy.id !== null) {
+            ctx.fillStyle = "rgba(143,240,224,.08)";
+            ctx.strokeStyle = "rgba(143,240,224,.35)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(joy.ox, joy.oy, 58, 0, TAU);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "rgba(233,241,238,.55)";
+            ctx.beginPath();
+            ctx.arc(joy.ox + joy.vx * 58, joy.oy + joy.vy * 58, 24, 0, TAU);
+            ctx.fill();
+          } else if (hintT > 0) {
+            const a = Math.min(1, hintT) * 0.6,
+              x = Math.min(110, W * 0.2),
+              y = H - 100;
+            ctx.globalAlpha = a;
+            ctx.strokeStyle = "rgba(143,240,224,.6)";
+            ctx.setLineDash([6, 6]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(x, y, 48, 0, TAU);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = "#e9f1ee";
+            ctx.font = "700 13px Nunito,sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("Drag anywhere", x, y - 4);
+            ctx.fillText("to fly", x, y + 13);
+            ctx.textAlign = "start";
+            ctx.globalAlpha = 1;
+          }
+          // pulse button
+          const p = btn.pulse,
+            ready = G.energy >= 8,
+            held = p.id !== null;
+          ctx.fillStyle = ready
+            ? `rgba(143,240,224,${held ? 0.42 : 0.26})`
+            : "rgba(120,140,140,.16)";
+          ctx.strokeStyle = ready ? "rgba(143,240,224,.85)" : "rgba(150,170,170,.4)";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * (held ? 0.94 : 1), 0, TAU);
+          ctx.fill();
+          ctx.stroke();
+          if (p.flash > 0) {
+            ctx.strokeStyle = `rgba(143,240,224,${p.flash})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r + (1 - p.flash) * 18, 0, TAU);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = ready ? "#e9fffb" : "#8a9a9a";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4, 0, TAU);
+          ctx.stroke();
+          for (const k of [11, 19]) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, (p.r * k) / 50, -0.9, 0.9);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, (p.r * k) / 50, Math.PI - 0.9, Math.PI + 0.9);
+            ctx.stroke();
+          }
+          // chime button
+          const c = btn.chime,
+            has = G.chimes > 0,
+            ch = c.id !== null;
+          ctx.fillStyle = has ? `rgba(255,200,97,${ch ? 0.42 : 0.24})` : "rgba(120,140,140,.14)";
+          ctx.strokeStyle = has ? "rgba(255,200,97,.85)" : "rgba(150,170,170,.4)";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.r * (ch ? 0.94 : 1), 0, TAU);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = has ? "#fff1cf" : "#8a9a9a";
+          ctx.beginPath();
+          ctx.moveTo(c.x - c.r * 0.38, c.y + c.r * 0.22);
+          ctx.quadraticCurveTo(c.x - c.r * 0.35, c.y - c.r * 0.45, c.x, c.y - c.r * 0.45);
+          ctx.quadraticCurveTo(
+            c.x + c.r * 0.35,
+            c.y - c.r * 0.45,
+            c.x + c.r * 0.38,
+            c.y + c.r * 0.22,
+          );
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(c.x, c.y + c.r * 0.36, c.r * 0.11, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = "#10201f";
+          ctx.beginPath();
+          ctx.arc(c.x + c.r * 0.72, c.y - c.r * 0.72, 11, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = has ? "#ffc861" : "#8a9a9a";
+          ctx.font = "800 13px Nunito,sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(G.chimes, c.x + c.r * 0.72, c.y - c.r * 0.72 + 4.5);
+          ctx.textAlign = "start";
+        }
+        function draw() {
+          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+          if (G && G.shake > 0) ctx.translate(R(-6, 6) * G.shake, R(-6, 6) * G.shake);
+          if (bg) ctx.drawImage(bg, 0, 0, W, H);
+          else {
+            ctx.fillStyle = "#040a0b";
+            ctx.fillRect(0, 0, W, H);
+          }
+          if (!G) return;
+          const m = G.moth,
+            L = light();
+          spr(SPR.light, m.x, m.y, L * 3.6);
+          ctx.lineWidth = 2.5;
+          for (const r of G.rings) {
+            const a = 1 - r.r / r.max;
+            ctx.strokeStyle = `rgba(${r.col},${a * 0.85})`;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, r.r, 0, TAU);
+            ctx.stroke();
+            if (!lowFx) {
+              ctx.strokeStyle = `rgba(${r.col},${a * 0.22})`;
+              ctx.lineWidth = 9;
+              ctx.beginPath();
+              ctx.arc(r.x, r.y, Math.max(0, r.r - 10), 0, TAU);
+              ctx.stroke();
+            }
+          }
+          G.flowers.forEach(drawFlower);
+          for (const r of G.rocks) {
+            const a = vis(r);
+            if (a > 0.02) drawRock(r, a);
+          }
+          for (const c of G.decoys) {
+            const bl = 0.5 + 0.5 * Math.sin(G.t * 20);
+            spr(SPR.gold, c.x, c.y, 36, 0.5 + bl * 0.5);
+            ctx.fillStyle = "#ffe3a6";
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, 3.5, 0, TAU);
+            ctx.fill();
+          }
+          for (const b of G.bats) {
+            const a = vis(b);
+            if (a > 0.02 || b.st !== "sleep") drawBat(b, a);
+          }
+          drawMoth(m);
+          for (const p of G.parts) {
+            ctx.fillStyle = `rgba(${p.col},${clamp(p.life, 0, 1)})`;
+            ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+          }
+          if (input === "mouse" && ptr.active && mode === "play") {
+            ctx.strokeStyle = "rgba(143,240,224,.5)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(ptr.x, ptr.y, 7, 0, TAU);
+            ctx.stroke();
+            ctx.fillStyle = "rgba(143,240,224,.8)";
+            ctx.fillRect(ptr.x - 1, ptr.y - 1, 2, 2);
+          }
+          if (input === "mouse" && mode === "play" && G.cd > 0) {
+            ctx.strokeStyle = "rgba(143,240,224,.7)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, 22, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - G.cd / 0.28));
+            ctx.stroke();
+          }
+          ctx.textAlign = "center";
+          if (G.toast) {
+            ctx.fillStyle = `rgba(255,200,97,${clamp(G.toast.t, 0, 1)})`;
+            ctx.font = "700 14px Nunito,sans-serif";
+            ctx.fillText(G.toast.txt, G.toast.x, G.toast.y - 18);
+          }
+          if (G.banner > 0 && mode === "play") {
+            const a = clamp(G.banner, 0, 1),
+              fs = Math.round(clamp(W / 14, 28, 44));
+            ctx.fillStyle = `rgba(243,227,161,${a})`;
+            ctx.font = `800 ${fs}px Grandstander,sans-serif`;
+            ctx.fillText("Depth " + G.depth, W / 2, H / 2 - 60);
+            ctx.font = "700 15px Nunito,sans-serif";
+            ctx.fillStyle = `rgba(200,220,215,${a})`;
+            ctx.fillText(`Sip ${G.need} nectar flowers to go deeper`, W / 2, H / 2 - 32);
+          }
+          ctx.textAlign = "start";
+          if (input === "touch" && mode === "play") drawTouchUI();
+        }
+
+        /* ---------- HUD ---------- */
+        const last = {};
+        function set(id, v) {
+          if (last[id] !== v) {
+            last[id] = v;
+            $(id).textContent = v;
+          }
+        }
+        function hud() {
+          if (!G) return;
+          const e = Math.round(G.energy);
+          if (last.e !== e) {
+            last.e = e;
+            $("barI").style.transform = `scaleX(${e / 100})`;
+            $("bar").classList.toggle("low", e < 30);
+          }
+          set("lives", "♥".repeat(Math.max(0, G.lives)) + "♡".repeat(Math.max(0, 3 - G.lives)));
+          set("chimes", "Chimes " + G.chimes);
+          set("depth", `Depth ${G.depth} · ${G.got}/${G.need}`);
+          set("score", G.score + " pts");
+        }
+
+        /* ---------- loop ---------- */
+        let prev = performance.now();
+        function frame(now) {
+          const ms = now - prev,
+            dt = Math.min(0.05, ms / 1000);
+          prev = now;
+          perf(ms);
+          pollPad();
+          if (mode === "play") update(dt);
+          draw();
+          hud();
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+
+        /* ---------- pointer: mouse follows, touch uses joystick + buttons (multi-touch) ---------- */
+        function local(e) {
+          const r = cv.getBoundingClientRect();
+          return { x: e.clientX - r.left, y: e.clientY - r.top };
+        }
+        function hitBtn(p) {
+          for (const [k, b] of Object.entries(btn))
+            if (Math.hypot(p.x - b.x, p.y - b.y) < b.r * 1.3) return k;
+          return null;
+        }
+        cv.addEventListener(
+          "pointerdown",
+          (e) => {
+            audio();
+            const p = local(e);
+            if (e.pointerType === "mouse") {
+              setInput("mouse");
+              ptr.x = p.x;
+              ptr.y = p.y;
+              ptr.active = true;
+              if (mode !== "play") return;
+              if (e.button === 2) chime();
+              else if (e.button === 0) pulse();
+              return;
+            }
+            setInput("touch");
+            e.preventDefault();
+            if (mode !== "play") return;
+            try {
+              cv.setPointerCapture(e.pointerId);
+            } catch (err) {}
+            const k = hitBtn(p);
+            if (k) {
+              btn[k].id = e.pointerId;
+              k === "pulse" ? pulse() : chime();
+              return;
+            }
+            if (joy.id === null) {
+              joy.id = e.pointerId;
+              joy.ox = p.x;
+              joy.oy = p.y;
+              joy.vx = joy.vy = 0;
+              hintT = 0;
+            }
+          },
+          { passive: false },
+        );
+        cv.addEventListener("pointermove", (e) => {
+          const p = local(e);
+          if (e.pointerType === "mouse") {
+            if (input !== "mouse" && Math.abs(e.movementX) + Math.abs(e.movementY) < 3) return;
+            setInput("mouse");
+            ptr.x = p.x;
+            ptr.y = p.y;
+            ptr.active = true;
+            return;
+          }
+          if (e.pointerId === joy.id) {
+            let dx = p.x - joy.ox,
+              dy = p.y - joy.oy;
+            const l = Math.hypot(dx, dy),
+              R0 = 58;
+            if (l > R0) {
+              joy.ox += dx - (dx / l) * R0;
+              joy.oy += dy - (dy / l) * R0;
+              dx = p.x - joy.ox;
+              dy = p.y - joy.oy;
+            } // base follows the thumb
+            const n = Math.min(1, l / R0),
+              dead = 0.12,
+              k = n < dead ? 0 : (n - dead) / (1 - dead);
+            const ll = Math.hypot(dx, dy) || 1;
+            joy.vx = (dx / ll) * k;
+            joy.vy = (dy / ll) * k;
+          }
+        });
+        function release(e) {
+          if (e.pointerId === joy.id) {
+            joy.id = null;
+            joy.vx = joy.vy = 0;
+          }
+          for (const b of Object.values(btn)) if (b.id === e.pointerId) b.id = null;
+        }
+        cv.addEventListener("pointerup", release);
+        cv.addEventListener("pointercancel", release);
+        cv.addEventListener("lostpointercapture", release);
+        cv.addEventListener("contextmenu", (e) => e.preventDefault());
+        cv.addEventListener("mouseleave", () => {
+          ptr.active = false;
+        });
+        stage.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+
+        /* ---------- keyboard ---------- */
+        const map = {
+          ArrowUp: "up",
+          KeyW: "up",
+          ArrowDown: "down",
+          KeyS: "down",
+          ArrowLeft: "left",
+          KeyA: "left",
+          ArrowRight: "right",
+          KeyD: "right",
+        };
+        addEventListener("keydown", (e) => {
+          if (
+            e.target.tagName === "BUTTON" &&
+            (e.code === "Space" || e.code === "Enter") &&
+            mode !== "play"
+          )
+            return;
+          const k = map[e.code];
+          if (k) {
+            keys[k] = true;
+            if (mode === "play") {
+              e.preventDefault();
+              setInput("mouse");
+            }
+          }
+          if (e.code === "Space" && mode === "play") {
+            e.preventDefault();
+            audio();
+            if (!e.repeat) pulse();
+          }
+          if ((e.code === "KeyE" || e.code === "KeyQ" || e.key === "Shift") && !e.repeat) {
+            audio();
+            chime();
+          }
+          if (e.code === "KeyP" || e.code === "Escape") {
+            if (mode === "play") pause(true);
+            else if (mode === "pause" && e.code === "KeyP") pause(false);
+          }
+          if (e.code === "KeyM") toggleMute();
+          if (e.code === "KeyF") toggleFull();
+          if ((e.code === "Enter" || e.code === "Space") && mode !== "play") {
+            e.preventDefault();
+            audio();
+            $("pBtn").click();
+          }
+        });
+        addEventListener("keyup", (e) => {
+          const k = map[e.code];
+          if (k) keys[k] = false;
+        });
+        addEventListener("blur", () => {
+          for (const k in keys) keys[k] = false;
+          pause(true);
+        });
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) pause(true);
+        });
+
+        /* ---------- buttons ---------- */
+        function toggleMute() {
+          muted = !muted;
+          store.set("echomoth-muted", muted ? "1" : "0");
+          paintMute();
+        }
+        function paintMute() {
+          $("wave").style.display = muted ? "none" : "";
+          $("bMute").setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+        }
+        function toggleFull() {
+          const fe = document.fullscreenElement || document.webkitFullscreenElement;
+          if (fe) {
+            (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+          } else if (stage.classList.contains("max")) {
+            stage.classList.remove("max");
+          } else {
+            const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+            let p = null;
+            try {
+              p = req && req.call(stage);
+            } catch (err) {
+              p = null;
+            }
+            if (p && p.catch) p.catch(() => stage.classList.add("max"));
+            else if (!req) stage.classList.add("max");
+          }
+        }
+        $("bFull").addEventListener("click", (e) => {
+          toggleFull();
+          e.currentTarget.blur();
+        });
+        $("bMute").addEventListener("click", (e) => {
+          toggleMute();
+          e.currentTarget.blur();
+        });
+        $("bPause").addEventListener("click", (e) => {
+          if (mode === "play") pause(true);
+          else if (mode === "pause") pause(false);
+          e.currentTarget.blur();
+        });
+        $("pBtn").addEventListener("click", () => {
+          audio();
+          if (mode === "pause") pause(false);
+          else newGame();
+        });
+        $("pQuit").addEventListener("click", () => {
+          audio();
+          newGame();
+        });
+        paintMute();
+        setInput(input);
+        document.body.classList.toggle("touch", input === "touch");
+        if (best) $("pText").textContent += ` Best so far: ${best}.`;
+      }
+    </script>
+  </body>
+</html>
