@@ -9,11 +9,6 @@
       content="Echo Moth is an original arcade stealth game in a pitch-dark cave. You guide a glowing moth, sending out echo pulses to reveal thorny rocks and sleeping bats, but every pulse makes noise that wakes the bats and draws them to where you were. Drop chime seeds as decoys, sip glowing nectar to keep your light alive, and dive deeper. Plays with mouse, keyboard, touch joystick or gamepad."
     />
     <style>
-      /* VOICE: hushed, playful, a little spooky — a bedtime story set in a cave.
-   IDEA: an old cave-explorer's lantern box; the game is the glass you peer through.
-   PICTURE: the dark cave canvas itself, lit only by the moth and its echoes.
-   COLOUR and TYPE: deep cave teal-black, moonlit moth cream, coral nectar, echo mint. Grandstander + Nunito.
-   LAYOUT: modest title, big stage with in-game controls, tips that match the device. */
       :root {
         color-scheme: dark;
         --bg: #071113;
@@ -191,7 +186,7 @@
         background: rgba(3, 8, 9, 0.74);
         padding: 20px;
         z-index: 2;
-        overflow-y: auto; /* short phone screens: scroll instead of cutting off the button */
+        overflow-y: auto; 
         touch-action: manipulation;
       }
       .err {
@@ -358,7 +353,6 @@
         }
       }
     
-      /* ---- CrazyGames build: the game fills the whole frame, no outside fonts ---- */
       html,
       body {
         height: 100%;
@@ -381,7 +375,7 @@
         box-shadow: none;
       }
       #bFull {
-        display: none; /* CrazyGames has its own full-screen button */
+        display: none;
       }
     </style>
   </head>
@@ -486,7 +480,7 @@
           pulse: { x: 0, y: 0, r: 50, id: null, flash: 0 },
           chime: { x: 0, y: 0, r: 34, id: null, flash: 0 },
         };
-        let startedAt = 0; // when the current game began (see the blur handler)
+        let startedAt = 0; 
         let ac = null,
           lastScreech = 0,
           hintT = 6;
@@ -1837,7 +1831,6 @@
           $("pQuit").addEventListener(type, onRestart);
         }
 
-        // If anything breaks, say so on screen instead of silently freezing.
         function showError(err) {
           const box = $("pErr");
           if (!box || box.dataset.shown) return;
